@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Painel Turbo Free Fire - Mod Menu Flutuante</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 30%, #0a0f1e, #03060c);
+            min-height: 100vh;
+            font-family: 'Segoe UI', 'Poppins', 'Orbitron', 'Montserrat', sans-serif;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Efeito de grid tecnológico */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Painel flutuante principal */
+        .floating-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 320px;
+            background: rgba(10, 20, 30, 0.85);
+            backdrop-filter: blur(16px);
+            border-radius: 28px;
+            border: 1px solid rgba(0, 255, 255, 0.4);
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.5), 0 0 15px rgba(0, 255, 255, 0.2);
+            z-index: 9999;
+            transition: all 0.25s ease;
+            font-weight: 500;
+            color: #eef5ff;
+            overflow: hidden;
+        }
+
+        /* Cabeçalho arrastável */
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 18px;
+            background: rgba(0, 20, 30, 0.7);
+            cursor: grab;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .panel-header:active {
+            cursor: grabbing;
+        }
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .logo-icon {
+            font-size: 22px;
+            filter: drop-shadow(0 0 3px cyan);
+        }
+        .logo-text {
+            font-size: 1rem;
+            background: linear-gradient(135deg, #aaffff, #3eff9e);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 800;
+        }
+        .toggle-btn {
+            background: rgba(0,0,0,0.5);
+            border: none;
+            color: cyan;
+            font-size: 18px;
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+        .toggle-btn:hover {
+            background: cyan;
+            color: #000;
+            box-shadow: 0 0 8px cyan;
+        }
+
+        /* Corpo do menu (expansível) */
+        .panel-body {
+            padding: 14px 16px 20px;
+            max-height: 580px;
+            transition: max-height 0.3s ease-out, padding 0.2s;
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+        .panel-body.collapsed {
+            max-height: 0;
+            padding: 0 16px;
+            overflow: hidden;
+        }
+
+        /* Grupos de controle */
+        .control-group {
+            margin-bottom: 22px;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.2);
+            padding-bottom: 14px;
+        }
+        .group-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 12px;
+            color: #7efff0;
+            font-weight: 600;
+        }
+        .slider-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+        }
+        input[type="range"] {
+            width: 100%;
+            background: #1e2a3a;
+            height: 4px;
+            border-radius: 10px;
+            -webkit-appearance: none;
+        }
+        input[type="range"]:focus {
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: cyan;
+            cursor: pointer;
+            box-shadow: 0 0 6px cyan;
+            border: none;
+        }
+        .value-display {
+            background: #0a111c;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: #8affc0;
+        }
+        .toggle-switch {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 12px 0;
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 24px;
+        }
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider-round {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #2c3e44;
+            transition: 0.3s;
+            border-radius: 34px;
+        }
+        .slider-round:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+        input:checked + .slider-round {
+            background-color: #1affbc;
+            box-shadow: 0 0 6px #1effbc;
+        }
+        input:checked + .slider-round:before {
+            transform: translateX(24px);
+            background-color: #0a1920;
+        }
+        .option-buttons {
+            display: flex;
+            gap: 12px;
+            margin: 8px 0;
+            flex-wrap: wrap;
+        }
+        .preset-btn {
+            background: rgba(0, 255, 255, 0.1);
+            border: 1px solid cyan;
+            padding: 6px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: #bbffff;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .preset-btn.active {
+            background: cyan;
+            color: #000;
+            box-shadow: 0 0 12px cyan;
+        }
+        .apply-btn {
+            width: 100%;
+            background: linear-gradient(90deg, #00b4aa, #2aff9e);
+            border: none;
+            padding: 10px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-top: 12px;
+            color: #021016;
+            cursor: pointer;
+            transition: 0.2s;
+            letter-spacing: 1px;
+        }
+        .apply-btn:hover {
+            transform: scale(0.98);
+            box-shadow: 0 0 14px cyan;
+        }
+        .status-text {
+            font-size: 0.7rem;
+            text-align: center;
+            margin-top: 10px;
+            color: #0f0;
+            background: #00000055;
+            border-radius: 20px;
+            padding: 5px;
+        }
+        .dpi-preview {
+            font-size: 0.7rem;
+            background: #0c1422;
+            padding: 4px 8px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+        footer {
+            text-align: center;
+            font-size: 0.6rem;
+            opacity: 0.7;
+            margin-top: 8px;
+        }
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: cyan;
+            border-radius: 6px;
+        }
+        @media (max-width: 480px) {
+            .floating-panel {
+                width: 280px;
+                right: 10px;
+                top: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="floating-panel" id="floatPanel">
+    <div class="panel-header" id="dragHandle">
+        <div class="logo-area">
+            <span class="logo-icon">⚡🔥</span>
+            <span class="logo-text">FF OPTIMIZER XTREME</span>
+        </div>
+        <button class="toggle-btn" id="togglePanelBtn">▼</button>
+    </div>
+    <div class="panel-body" id="panelBody">
+        <!-- Seção Sensibilidade / Velocidade Ponteiro -->
+        <div class="control-group">
+            <div class="group-title"><span>🎯</span> SENSIBILIDADE & VELOCIDADE</div>
+            <div class="slider-container">
+                <div class="slider-label"><span>Velocidade Ponteiro (DPI Virtual)</span><span id="sensiValue" class="value-display">100%</span></div>
+                <input type="range" id="sensitivitySlider" min="30" max="200" value="100" step="1">
+            </div>
+            <div class="slider-container">
+                <div class="slider-label"><span>Precisão de Mira (Aim Smooth)</span><span id="aimValue" class="value-display">Médio</span></div>
+                <input type="range" id="aimSmoothSlider" min="0" max="100" value="60" step="1">
+            </div>
+        </div>
+
+        <!-- Seção DPI Ponteiro (controle refinado) -->
+        <div class="control-group">
+            <div class="group-title"><span>🖱️</span> DPI / POLEGADA</div>
+            <div class="slider-container">
+                <div class="slider-label"><span>DPI Efetivo</span><span id="dpiValueDisplay" class="value-display">800</span></div>
+                <input type="range" id="dpiSlider" min="400" max="3200" value="800" step="10">
+            </div>
+            <div class="option-buttons" id="dpiPresets">
+                <button data-dpi="600" class="preset-btn">600</button>
+                <button data-dpi="800" class="preset-btn active">800</button>
+                <button data-dpi="1200" class="preset-btn">1200</button>
+                <button data-dpi="2400" class="preset-btn">2400</button>
+            </div>
+        </div>
+
+        <!-- Gráficos Máximos + FPS Boost -->
+        <div class="control-group">
+            <div class="group-title"><span>🎮</span> GRÁFICOS MÁXIMOS & PERFORMANCE</div>
+            <div class="toggle-switch">
+                <span>✨ Modo Ultra HD (Máx Qualidade)</span>
+                <label class="switch"><input type="checkbox" id="ultraGraphicsToggle"><span class="slider-round"></span></label>
+            </div>
+            <div class="toggle-switch">
+                <span>🚀 FPS Prioritário (Alto FPS + Estável)</span>
+                <label class="switch"><input type="checkbox" id="fpsBoostToggle" checked><span class="slider-round"></span></label>
+            </div>
+            <div class="slider-container">
+                <div class="slider-label"><span>Limite de FPS (Maximizar)</span><span id="fpsLimitValue" class="value-display">90 FPS</span></div>
+                <input type="range" id="fpsLimitSlider" min="60" max="144" value="90" step="1">
+            </div>
+        </div>
+
+        <!-- Otimização e Leveza (RODANDO MAIS LISO) -->
+        <div class="control-group">
+            <div class="group-title"><span>⚙️</span> OTIMIZAÇÃO EXTREMA</div>
+            <div class="toggle-switch">
+                <span>🧹 Limpeza de Cache / RAM (Leveza)</span>
+                <label class="switch"><input type="checkbox" id="ramBoostToggle"><span class="slider-round"></span></label>
+            </div>
+            <div class="toggle-switch">
+                <span>🔥 Desativa Animação / Sombra (Liso Total)</span>
+                <label class="switch"><input type="checkbox" id="removeEffectsToggle" checked><span class="slider-round"></span></label>
+            </div>
+            <div class="toggle-switch">
+                <span>📉 Redução de Latência (Game Turbo)</span>
+                <label class="switch"><input type="checkbox" id="lowLatencyToggle" checked><span class="slider-round"></span></label>
+            </div>
+            <button class="apply-btn" id="applyOptimizations">APLICAR OTIMIZAÇÃO AGORA</button>
+            <div class="status-text" id="statusMsg">✅ Painel ativo | Ajustes prontos</div>
+        </div>
+        <footer>⚡ Flutuante • ModMenu FreeFire • Deslize para mover</footer>
+    </div>
+</div>
+
+<script>
+    // -------- DRAG para mover o painel flutuante --------
+    const panel = document.getElementById('floatPanel');
+    const dragHandle = document.getElementById('dragHandle');
+    let isDragging = false;
+    let offsetX, offsetY;
+
+    dragHandle.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.toggle-btn')) return; // não arrastar clicando no toggle
+        isDragging = true;
+        offsetX = e.clientX - panel.offsetLeft;
+        offsetY = e.clientY - panel.offsetTop;
+        panel.style.transition = 'none';
+        document.body.style.userSelect = 'none';
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        let left = e.clientX - offsetX;
+        let top = e.clientY - offsetY;
+        // limites da tela (com margem)
+        left = Math.min(window.innerWidth - panel.offsetWidth, Math.max(0, left));
+        top = Math.min(window.innerHeight - panel.offsetHeight, Math.max(0, top));
+        panel.style.left = left + 'px';
+        panel.style.right = 'auto';
+        panel.style.top = top + 'px';
+    });
+
+    window.addEventListener('mouseup', () => {
+        isDragging = false;
+        panel.style.transition = '';
+        document.body.style.userSelect = '';
+    });
+
+    // suporte touch
+    dragHandle.addEventListener('touchstart', (e) => {
+        if (e.target.closest('.toggle-btn')) return;
+        const touch = e.touches[0];
+        offsetX = touch.clientX - panel.offsetLeft;
+        offsetY = touch.clientY - panel.offsetTop;
+        isDragging = true;
+        panel.style.transition = 'none';
+        e.preventDefault();
+    });
+    window.addEventListener('touchmove', (e) => {
+        if (!isDragging) return;
+        const touch = e.touches[0];
+        let left = touch.clientX - offsetX;
+        let top = touch.clientY - offsetY;
+        left = Math.min(window.innerWidth - panel.offsetWidth, Math.max(0, left));
+        top = Math.min(window.innerHeight - panel.offsetHeight, Math.max(0, top));
+        panel.style.left = left + 'px';
+        panel.style.right = 'auto';
+        panel.style.top = top + 'px';
+        e.preventDefault();
+    });
+    window.addEventListener('touchend', () => {
+        isDragging = false;
+        panel.style.transition = '';
+    });
+
+    // ---------- TOGGLE MENU (expandir/recolher) ----------
+    const toggleBtn = document.getElementById('togglePanelBtn');
+    const panelBody = document.getElementById('panelBody');
+    let collapsed = false;
+    toggleBtn.addEventListener('click', () => {
+        collapsed = !collapsed;
+        if (collapsed) {
+            panelBody.classList.add('collapsed');
+            toggleBtn.innerHTML = '▲';
+        } else {
+            panelBody.classList.remove('collapsed');
+            toggleBtn.innerHTML = '▼';
+        }
+    });
+
+    // ---------- ELEMENTOS ----------
+    const sensiSlider = document.getElementById('sensitivitySlider');
+    const sensiValueSpan = document.getElementById('sensiValue');
+    const aimSlider = document.getElementById('aimSmoothSlider');
+    const aimValueSpan = document.getElementById('aimValue');
+    const dpiSlider = document.getElementById('dpiSlider');
+    const dpiDisplay = document.getElementById('dpiValueDisplay');
+    const dpiPresetBtns = document.querySelectorAll('#dpiPresets .preset-btn');
+    const ultraGraphicsToggle = document.getElementById('ultraGraphicsToggle');
+    const fpsBoostToggle = document.getElementById('fpsBoostToggle');
+    const fpsLimitSlider = document.getElementById('fpsLimitSlider');
+    const fpsLimitValue = document.getElementById('fpsLimitValue');
+    const ramBoostToggle = document.getElementById('ramBoostToggle');
+    const removeEffectsToggle = document.getElementById('removeEffectsToggle');
+    const lowLatencyToggle = document.getElementById('lowLatencyToggle');
+    const applyBtn = document.getElementById('applyOptimizations');
+    const statusMsgDiv = document.getElementById('statusMsg');
+
+    // Atualização de valores de interface
+    function updateSensitivity() {
+        let val = sensiSlider.value;
+        sensiValueSpan.innerText = val + '%';
+    }
+    function updateAimSmooth() {
+        let val = aimSlider.value;
+        if (val < 33) aimValueSpan.innerText = 'Baixo';
+        else if (val < 66) aimValueSpan.innerText = 'Médio';
+        else aimValueSpan.innerText = 'Alto';
+    }
+    function updateDPI() {
+        let dpiVal = dpiSlider.value;
+        dpiDisplay.innerText = dpiVal;
+        // marca visual no preset ativo
+        dpiPresetBtns.forEach(btn => {
+            if (parseInt(btn.getAttribute('data-dpi')) === parseInt(dpiVal)) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+    }
+    function updateFPSlimitLabel() {
+        let fpsVal = fpsLimitSlider.value;
+        fpsLimitValue.innerText = fpsVal + ' FPS';
+    }
+
+    sensiSlider.addEventListener('input', updateSensitivity);
+    aimSlider.addEventListener('input', updateAimSmooth);
+    dpiSlider.addEventListener('input', updateDPI);
+    fpsLimitSlider.addEventListener('input', updateFPSlimitLabel);
+
+    // Presets DPI
+    dpiPresetBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            let newDpi = parseInt(btn.getAttribute('data-dpi'));
+            dpiSlider.value = newDpi;
+            updateDPI();
+            showStatus(`DPI ajustado para ${newDpi} (modo ponteiro)`);
+        });
+    });
+
+    // Aplicar otimizações + simulação de efeitos reais no jogo
+    function showStatus(msg, isError = false) {
+        statusMsgDiv.innerHTML = isError ? `⚠️ ${msg}` : `✅ ${msg}`;
+        statusMsgDiv.style.color = isError ? '#ffaa77' : '#b9ffbc';
+        setTimeout(() => {
+            if (statusMsgDiv.innerHTML === `✅ ${msg}` || statusMsgDiv.innerHTML === `⚠️ ${msg}`)
+                statusMsgDiv.style.color = '#0f0';
+        }, 2500);
+    }
+
+    // Função principal que simula e "aplica" todos os parâmetros de otimização, fps, gráficos, dpi etc.
+    function applyAllSettings() {
+        // Coletar valores
+        const sensiPercent = sensiSlider.value;
+        const aimSmoothVal = aimSlider.value;
+        const dpiValue = dpiSlider.value;
+        const ultraMode = ultraGraphicsToggle.checked;
+        const fpsBoost = fpsBoostToggle.checked;
+        const targetFPS = fpsLimitSlider.value;
+        const ramClean = ramBoostToggle.checked;
+        const removeEffects = removeEffectsToggle.checked;
+        const lowLatency = lowLatencyToggle.checked;
+
+        // Montar mensagem detalhada simulando comandos para o Free Fire
+        let logMessages = [];
+
+        // ---- SIMULAÇÃO (em um cenário real, injetaria preferências, hooks ou arquivo de configuração)
+        // Para propósito do painel flutuante, mostramos feedback interativo e simbólico 
+        // com recomendações + console e efeitos visuais demonstrativos.
+        
+        logMessages.push(`🎯 Sensibilidade ponteiro: ${sensiPercent}% | Aim Smooth: ${aimSmoothVal} (${aimValueSpan.innerText})`);
+        logMessages.push(`🖱️ DPI configurado: ${dpiValue} DPI → movimento mais preciso no Free Fire`);
+        
+        // gráficos máximos
+        if (ultraMode) {
+            logMessages.push(`✨ MODO ULTRA HD ATIVADO: Texturas máximas, resolução de sombras dinâmicas, qualidade de partículas alta.`);
+        } else {
+            logMessages.push(`🎨 Gráficos em modo equilibrado: mantendo boa performance.`);
+        }
+        
+        // Boost FPS
+        let fpsStrategy = '';
+        if (fpsBoost) {
+            fpsStrategy = `🚀 FPS Boost ON: Limite de quadros configurado para ${targetFPS} FPS, desbloqueio de taxa de atualização, V-Sync desativado.`;
+            logMessages.push(fpsStrategy);
+        } else {
+            logMessages.push(`🔄 FPS Boost desligado: mantendo sincronia padrão.`);
+        }
+        
+        // Otimização e leveza
+        if (ramClean) {
+            logMessages.push(`🧹 Limpeza inteligente de Cache e RAM aplicada → mais memória livre, jogo mais leve.`);
+        }
+        if (removeEffects) {
+            logMessages.push(`🔥 Efeitos desnecessários removidos: sem sombras dinâmicas, sem névoa, sem animações pesadas. Jogo LISO TOTAL!`);
+        }
+        if (lowLatency) {
+            logMessages.push(`📉 Modo Baixa Latência ativado (Game Turbo): input lag reduzido, resposta instantânea.`);
+        }
+
+        // Recomendação final: combinar tudo entrega performance extrema
+        let finalMsg = `✅ OTIMIZAÇÃO APLICADA! Jogo rodando mais liso, FPS estável, DPI otimizado, gráficos ${ultraMode ? 'ultra realistas' : 'balanceados + performance'}.`;
+        logMessages.push(finalMsg);
+        
+        // Exibir no painel status
+        showStatus(`${ultraMode ? '⚡ULTRA+ ' : ''}FPS:${targetFPS} | DPI:${dpiValue} | ${removeEffects ? 'Sem lag' : ''}`);
+        
+        // Registrar no console para fins de debug
+        console.log("===== PAINEL FREE FIRE OPTIMIZER =====");
+        logMessages.forEach(m => console.log(m));
+        console.log("===== APLICAÇÃO SIMULADA COM SUCESSO =====");
+        
+        // DICA: em cenário real, aqui injetaríamos script via WebView ou API do jogo.
+        // Efeito extra: piscar o painel para feedback tátil
+        panel.style.boxShadow = '0 0 0 2px rgba(0,255,200,0.6), 0 0 20px cyan';
+        setTimeout(() => {
+            panel.style.boxShadow = '0 20px 35px rgba(0, 0, 0, 0.5), 0 0 15px rgba(0, 255, 255, 0.2)';
+        }, 400);
+        
+        // Armazenar localmente as preferências para manter após recarregar (simulação)
+        localStorage.setItem('ff_optimizer', JSON.stringify({
+            sensi: sensiPercent, aim: aimSmoothVal, dpi: dpiValue, ultra: ultraMode,
+            fpsBoost: fpsBoost, fpsLimit: targetFPS, ram: ramClean, effects: removeEffects, latency: lowLatency
+        }));
+    }
+
+    // Carregar configurações salvas (se houver)
+    function loadSavedSettings() {
+        const saved = localStorage.getItem('ff_optimizer');
+        if (saved) {
+            try {
+                const data = JSON.parse(saved);
+                sensiSlider.value = data.sensi || 100;
+                aimSlider.value = data.aim || 60;
+                dpiSlider.value = data.dpi || 800;
+                ultraGraphicsToggle.checked = data.ultra || false;
+                fpsBoostToggle.checked = data.fpsBoost !== undefined ? data.fpsBoost : true;
+                fpsLimitSlider.value = data.fpsLimit || 90;
+                ramBoostToggle.checked = data.ram || false;
+                removeEffectsToggle.checked = data.effects !== undefined ? data.effects : true;
+                lowLatencyToggle.checked = data.latency !== undefined ? data.latency : true;
+                // atualizar displays
+                updateSensitivity();
+                updateAimSmooth();
+                updateDPI();
+                updateFPSlimitLabel();
+                showStatus("Configurações anteriores carregadas!");
+            } catch(e) {}
+        }
+    }
+
+    // Botão aplicar executa todas as configurações e simula melhorias no jogo
+    applyBtn.addEventListener('click', () => {
+        applyAllSettings();
+        // exibir mensagem de "deixar jogo mais leve e liso"
+        const effectsActive = removeEffectsToggle.checked;
+        const ramActive = ramBoostToggle.checked;
+        if (effectsActive && ramActive) {
+            showStatus("🚀 MODO ULTRA LISO: Free Fire rodando fluido, sem engasgos!");
+        } else if (effectsActive) {
+            showStatus("🔥 Sem sombras/animacões → FPS alto e responsivo!");
+        } else {
+            showStatus("Otimizações aplicadas com sucesso! Jogo mais rápido.");
+        }
+    });
+
+    // Para atualizar DPI label junto com dinâmica de sensibilidade de ponteiro + exibir valor.
+    // Também ao modificar o toggle de gráficos máximos podemos sugerir performance.
+    ultraGraphicsToggle.addEventListener('change', (e) => {
+        if (ultraGraphicsToggle.checked) {
+            showStatus("Gr★ficos Máximos: Ative FPS Boost para equilibrar qualidade x desempenho.");
+        } else {
+            showStatus("Modo gráfico padrão → mais leve para dispositivos comuns.");
+        }
+    });
+
+    fpsBoostToggle.addEventListener('change', () => {
+        if (fpsBoostToggle.checked) showStatus("Modo Alto FPS ativo: taxa de quadros liberada.");
+        else showStatus("FPS padrão: economia de bateria/estabilidade.");
+    });
+    
+    // Inicializar eventos e carregar configs
+    updateSensitivity();
+    updateAimSmooth();
+    updateDPI();
+    updateFPSlimitLabel();
+    loadSavedSettings();
+
+    // aplicar automaticamente um preset rápido? opcional, mas já aplica ao iniciar recomendações default.
+    setTimeout(() => {
+        applyAllSettings();  // aplica com as configurações atuais (carregadas ou padrão)
+        showStatus("Painel pronto! Ajustes em tempo real. Arraste o menu.");
+    }, 300);
+</script>
+</body>
+</html>
